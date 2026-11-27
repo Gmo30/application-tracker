@@ -7,6 +7,7 @@ from django.core.paginator import Paginator
 from django.db.models import Count, Q, F
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_http_methods
 from .forms import ApplicationForm
 from .models import Application
@@ -34,7 +35,7 @@ def dashboard(request):
         'total': apps.count(), 'interviews': counts.get('interviewing', 0), 'offers': counts.get('offer', 0),
         'overdue': active.filter(follow_up_date__lt=today).count(),
         'followups': active.filter(follow_up_date__lte=today + timedelta(days=7)).order_by('follow_up_date', 'pk')[:12],
-        'recent': apps[:5], 'today': today,
+        'recent': apps[:5], 'today': today, 'status_choices': Application.Status.choices,
     })
 
 @login_required
@@ -56,7 +57,7 @@ def application_list(request):
     page = Paginator(apps, 20).get_page(request.GET.get('page'))
     params = request.GET.copy()
     params.pop('page', None)
-    return render(request, 'tracker/application_list.html', {'page_obj': page, 'q': query, 'status': status, 'sort': sort, 'statuses': Application.Status.choices, 'querystring': params.urlencode()})
+    return render(request, 'tracker/application_list.html', {'page_obj': page, 'q': query, 'status': status, 'sort': sort, 'statuses': Application.Status.choices, 'status_choices': Application.Status.choices, 'querystring': params.urlencode()})
 
 @login_required
 def application_detail(request, pk):
@@ -85,3 +86,22 @@ def application_delete(request, pk):
         messages.success(request, 'Application deleted.')
         return redirect('application_list')
     return render(request, 'tracker/application_confirm_delete.html', {'application': application})
+
+def _redirect_back(request, default='application_list'):
+    target = request.POST.get('next', '')
+    if url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return redirect(target)
+    return redirect(default)
+
+@login_required
+@require_http_methods(['POST'])
+def application_status(request, pk):
+    application = get_object_or_404(Application, pk=pk, user=request.user)
+    status = request.POST.get('status', '')
+    if status in Application.Status.values:
+        application.status = status
+        if status in Application.DATED_STATUSES and not application.application_date:
+            application.application_date = timezone.localdate()
+        application.save()
+        messages.success(request, f'{application.company} moved to {application.get_status_display()}.')
+    return _redirect_back(request)

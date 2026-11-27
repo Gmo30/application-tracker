@@ -15,7 +15,7 @@ class ApplicationForm(forms.ModelForm):
     def clean(self):
         data = super().clean()
         date = data.get('application_date')
-        if data.get('status') in ['applied', 'interviewing', 'offer', 'rejected'] and not date:
+        if data.get('status') in Application.DATED_STATUSES and not date:
             self.add_error('application_date', 'Enter the date you applied.')
         if date and date > timezone.localdate():
             self.add_error('application_date', 'The application date cannot be in the future.')

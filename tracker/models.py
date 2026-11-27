@@ -11,6 +11,8 @@ class Application(models.Model):
         REJECTED = 'rejected', 'Rejected'
         WITHDRAWN = 'withdrawn', 'Withdrawn'
 
+    DATED_STATUSES = ['applied', 'interviewing', 'offer', 'rejected']
+
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='applications')
     company = models.CharField(max_length=160)
     job_title = models.CharField(max_length=200)

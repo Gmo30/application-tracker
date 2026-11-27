@@ -108,3 +108,21 @@ class TrackerTests(TestCase):
         self.assertEqual(len(response.context['page_obj']), 2)
         self.assertIn('q=Acme', response.context['querystring'])
         self.assertNotIn('page=', response.context['querystring'])
+
+    def test_inline_status_change(self):
+        app = self.make_application()
+        list_url = reverse('application_list') + '?status=saved'
+        response = self.client.post(reverse('application_status', args=[app.pk]), {'status': 'applied', 'next': list_url})
+        self.assertRedirects(response, list_url)
+        app.refresh_from_db()
+        self.assertEqual(app.status, 'applied')
+        self.assertEqual(app.application_date, timezone.localdate())
+        self.client.post(reverse('application_status', args=[app.pk]), {'status': 'bogus'})
+        app.refresh_from_db()
+        self.assertEqual(app.status, 'applied')
+        response = self.client.post(reverse('application_status', args=[app.pk]), {'status': 'saved', 'next': 'https://evil.example/'})
+        self.assertRedirects(response, reverse('application_list'))
+        self.assertEqual(self.client.get(reverse('application_status', args=[app.pk])).status_code, 405)
+        other = self.make_application(user=self.other)
+        self.assertEqual(self.client.post(reverse('application_status', args=[other.pk]), {'status': 'offer'}).status_code, 404)
+        self.assertContains(self.client.get(reverse('application_list')), 'name="status" class="badge')
