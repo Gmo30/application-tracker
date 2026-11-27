@@ -3,6 +3,8 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase, Client, override_settings
 from django.urls import reverse
 from django.utils import timezone
+from unittest import mock
+from . import job_link
 from .models import Application
 
 @override_settings(STORAGES={'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'}, 'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'}})
@@ -156,3 +158,26 @@ class TrackerTests(TestCase):
             self.client.post(reverse('followup_snooze', args=[app.pk]), {'days': bad})
             app.refresh_from_db()
             self.assertEqual(app.follow_up_date, today + timedelta(days=3))
+
+    def test_parse_posting(self):
+        self.assertEqual(job_link.parse_posting('<title>Job Application for Software Engineer Intern at Stripe</title>', 'https://boards.greenhouse.io/stripe/jobs/1'), {'company': 'Stripe', 'job_title': 'Software Engineer Intern'})
+        self.assertEqual(job_link.parse_posting('<meta property="og:title" content="Acme - Backend Intern"><meta property="og:site_name" content="Acme">', 'https://example.com/j'), {'company': 'Acme', 'job_title': 'Backend Intern'})
+        self.assertEqual(job_link.parse_posting('<title>New Grad SWE</title>', 'https://jobs.lever.co/palantir/abc'), {'company': 'Palantir', 'job_title': 'New Grad SWE'})
+        self.assertEqual(job_link.company_from_url('https://ibm.wd1.myworkdayjobs.com/en-US/x'), 'Ibm')
+
+    def test_fetch_posting_blocks_private_hosts(self):
+        with mock.patch('urllib.request.OpenerDirector.open') as opened:
+            for url in ['http://127.0.0.1/admin', 'http://localhost:8000/', 'http://169.254.169.254/latest', 'file:///etc/passwd']:
+                self.assertEqual(job_link.fetch_posting(url), {'company': '', 'job_title': ''})
+            opened.assert_not_called()
+
+    def test_create_form_prefills_from_link(self):
+        url = 'https://jobs.lever.co/acme/123'
+        with mock.patch('tracker.views.fetch_posting', return_value={'company': 'Acme', 'job_title': 'SWE Intern'}) as fetched:
+            response = self.client.get(reverse('application_create'), {'url': url})
+        fetched.assert_called_once_with(url)
+        self.assertEqual(response.context['form'].initial, {'job_url': url, 'company': 'Acme', 'job_title': 'SWE Intern'})
+        with mock.patch('tracker.views.fetch_posting') as fetched:
+            response = self.client.get(reverse('application_create'), {'url': 'javascript:alert(1)'})
+        fetched.assert_not_called()
+        self.assertEqual(Application.objects.count(), 0)

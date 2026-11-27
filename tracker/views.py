@@ -3,6 +3,7 @@ from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
+from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Count, Q, F
 from django.shortcuts import get_object_or_404, redirect, render
@@ -10,6 +11,7 @@ from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_http_methods
 from .forms import ApplicationForm
+from .job_link import fetch_posting
 from .models import Application
 
 @require_http_methods(['GET', 'POST'])
@@ -70,11 +72,29 @@ def application_detail(request, pk):
     application = get_object_or_404(Application, pk=pk, user=request.user)
     return render(request, 'tracker/application_detail.html', {'application': application})
 
+def _valid_job_url(url):
+    try:
+        ApplicationForm.base_fields['job_url'].clean(url)
+    except ValidationError:
+        return False
+    return True
+
 @login_required
 @require_http_methods(['GET', 'POST'])
 def application_form(request, pk=None):
     application = get_object_or_404(Application, pk=pk, user=request.user) if pk else None
-    form = ApplicationForm(request.POST if request.method == 'POST' else None, instance=application)
+    initial = {}
+    pasted = request.GET.get('url', '').strip()[:1000]
+    if request.method == 'GET' and not application and pasted:
+        if _valid_job_url(pasted):
+            initial = {'job_url': pasted, **{k: v for k, v in fetch_posting(pasted).items() if v}}
+            if 'job_title' in initial or 'company' in initial:
+                messages.info(request, 'We filled in what we could find. Check the details before saving.')
+            else:
+                messages.info(request, 'We couldn’t read that page. Add the company and title yourself.')
+        else:
+            messages.error(request, 'Enter a valid http or https job link.')
+    form = ApplicationForm(request.POST if request.method == 'POST' else None, instance=application, initial=initial)
     if request.method == 'POST' and form.is_valid():
         application = form.save(commit=False)
         application.user = request.user
