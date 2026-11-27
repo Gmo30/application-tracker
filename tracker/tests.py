@@ -64,7 +64,6 @@ class TrackerTests(TestCase):
     def test_validation(self):
         for data in [
             {'company': '', 'job_title': 'Engineer', 'status': 'saved'},
-            {'company': 'Acme', 'job_title': 'Engineer', 'status': 'applied'},
             {'company': 'Acme', 'job_title': 'Engineer', 'status': 'saved', 'job_url': 'javascript:alert(1)'},
             {'company': 'Acme', 'job_title': 'Engineer', 'status': 'applied', 'application_date': (timezone.localdate() + timedelta(days=1)).isoformat()},
         ]:
@@ -181,3 +180,9 @@ class TrackerTests(TestCase):
             response = self.client.get(reverse('application_create'), {'url': 'javascript:alert(1)'})
         fetched.assert_not_called()
         self.assertEqual(Application.objects.count(), 0)
+
+    def test_application_date_defaults_to_today(self):
+        self.client.post(reverse('application_create'), {'company': 'Acme', 'job_title': 'Engineer', 'status': 'applied'})
+        self.assertEqual(Application.objects.get(company='Acme').application_date, timezone.localdate())
+        self.client.post(reverse('application_create'), {'company': 'Saved Co', 'job_title': 'Engineer', 'status': 'saved'})
+        self.assertIsNone(Application.objects.get(company='Saved Co').application_date)
