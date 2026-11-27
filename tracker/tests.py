@@ -126,3 +126,12 @@ class TrackerTests(TestCase):
         other = self.make_application(user=self.other)
         self.assertEqual(self.client.post(reverse('application_status', args=[other.pk]), {'status': 'offer'}).status_code, 404)
         self.assertContains(self.client.get(reverse('application_list')), 'name="status" class="badge')
+
+    def test_board_groups_by_status(self):
+        applied = self.make_application(status='applied', application_date=timezone.localdate(), company='BoardCo')
+        self.make_application(user=self.other, company='HiddenCo')
+        response = self.client.get(reverse('board'))
+        columns = {value: cards for value, label, cards in response.context['columns']}
+        self.assertEqual(columns['applied'], [applied])
+        self.assertEqual(columns['saved'], [])
+        self.assertNotContains(response, 'HiddenCo')

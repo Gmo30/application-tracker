@@ -60,6 +60,12 @@ def application_list(request):
     return render(request, 'tracker/application_list.html', {'page_obj': page, 'q': query, 'status': status, 'sort': sort, 'statuses': Application.Status.choices, 'status_choices': Application.Status.choices, 'querystring': params.urlencode()})
 
 @login_required
+def board(request):
+    apps = request.user.applications.all()
+    columns = [(value, label, [a for a in apps if a.status == value]) for value, label in Application.Status.choices]
+    return render(request, 'tracker/board.html', {'columns': columns, 'status_choices': Application.Status.choices})
+
+@login_required
 def application_detail(request, pk):
     application = get_object_or_404(Application, pk=pk, user=request.user)
     return render(request, 'tracker/application_detail.html', {'application': application})
