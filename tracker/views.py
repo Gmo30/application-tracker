@@ -33,12 +33,15 @@ def dashboard(request):
     today = timezone.localdate()
     active = apps.exclude(status__in=['rejected', 'withdrawn'])
     counts = {row['status']: row['count'] for row in apps.values('status').annotate(count=Count('id'))}
+    sent = sum(n for status, n in counts.items() if status != 'saved')
+    responses = sum(counts.get(status, 0) for status in ['interviewing', 'offer', 'rejected'])
+    week_start = today - timedelta(days=today.weekday())
     return render(request, 'tracker/dashboard.html', {
         'status_counts': [(value, label, counts.get(value, 0)) for value, label in Application.Status.choices],
         'total': apps.count(), 'interviews': counts.get('interviewing', 0), 'offers': counts.get('offer', 0),
         'overdue': active.filter(follow_up_date__lt=today).count(),
         'followups': active.filter(follow_up_date__lte=today + timedelta(days=7)).order_by('follow_up_date', 'pk')[:12],
-        'recent': apps[:5], 'today': today, 'snooze_days': SNOOZE_DAYS, 'status_choices': Application.Status.choices,
+        'recent': apps[:5], 'today': today, 'sent': sent, 'responses': responses, 'response_rate': round(100 * responses / sent) if sent else None, 'sent_this_week': apps.filter(application_date__gte=week_start).count(), 'snooze_days': SNOOZE_DAYS, 'status_choices': Application.Status.choices,
     })
 
 @login_required

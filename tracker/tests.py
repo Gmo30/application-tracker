@@ -199,3 +199,14 @@ class TrackerTests(TestCase):
         response = self.client.post(reverse('application_status', args=[app.pk]), {'status': 'interviewing'})
         self.assertRedirects(response, reverse('application_list'))
         self.assertContains(self.client.get(reverse('application_detail', args=[app.pk])), 'Interview')
+
+    def test_dashboard_insights(self):
+        today = timezone.localdate()
+        self.make_application(status='applied', application_date=today)
+        self.make_application(status='interviewing', application_date=today - timedelta(days=30))
+        self.make_application(status='rejected', application_date=today - timedelta(days=30))
+        self.make_application(status='saved')
+        context = self.client.get(reverse('dashboard')).context
+        self.assertEqual((context['sent'], context['responses'], context['response_rate'], context['sent_this_week']), (3, 2, 67, 1))
+        Application.objects.all().delete()
+        self.assertIsNone(self.client.get(reverse('dashboard')).context['response_rate'])
