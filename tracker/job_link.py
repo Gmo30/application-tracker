@@ -90,7 +90,7 @@ def fetch_posting(url):
         return {'company': '', 'job_title': ''}
     try:
         opener = urllib.request.build_opener(_NoRedirect)
-        request = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (application tracker link preview)'})
+        request = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (Offerboard link preview)'})
         with opener.open(request, timeout=TIMEOUT) as response:
             if 'html' not in response.headers.get('Content-Type', ''):
                 raise ValueError('not html')

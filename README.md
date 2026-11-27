@@ -1,4 +1,4 @@
-# Application Tracker — Django MVP
+# Offerboard — Django MVP
 
 A job application tracker for students recruiting for tech internships and new-grad roles. Built with Python, Django 5.2, server-rendered HTML, and a small local CSS file. No JavaScript build process or external assets required.
 
