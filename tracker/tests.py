@@ -135,3 +135,13 @@ class TrackerTests(TestCase):
         self.assertEqual(columns['applied'], [applied])
         self.assertEqual(columns['saved'], [])
         self.assertNotContains(response, 'HiddenCo')
+
+    def test_followup_done(self):
+        app = self.make_application(next_action='Online assessment', follow_up_date=timezone.localdate() - timedelta(days=30))
+        self.assertContains(self.client.get(reverse('dashboard')), reverse('followup_done', args=[app.pk]))
+        self.assertRedirects(self.client.post(reverse('followup_done', args=[app.pk])), reverse('dashboard'))
+        app.refresh_from_db()
+        self.assertIsNone(app.follow_up_date)
+        self.assertEqual(app.next_action, '')
+        other = self.make_application(user=self.other, follow_up_date=timezone.localdate())
+        self.assertEqual(self.client.post(reverse('followup_done', args=[other.pk])).status_code, 404)

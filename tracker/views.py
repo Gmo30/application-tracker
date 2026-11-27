@@ -111,3 +111,13 @@ def application_status(request, pk):
         application.save()
         messages.success(request, f'{application.company} moved to {application.get_status_display()}.')
     return _redirect_back(request)
+
+@login_required
+@require_http_methods(['POST'])
+def followup_done(request, pk):
+    application = get_object_or_404(Application, pk=pk, user=request.user)
+    application.follow_up_date = None
+    application.next_action = ''
+    application.save()
+    messages.success(request, f'Marked the next step for {application.company} as done.')
+    return _redirect_back(request, 'dashboard')
