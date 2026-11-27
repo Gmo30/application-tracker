@@ -7,3 +7,4 @@
 .followup-actions .snooze{width:auto;min-height:30px;padding:4px 8px;font-size:12px}
 .link-fill{display:flex;align-items:start;gap:12px;flex-wrap:wrap}.link-fill>div{flex:1;min-width:220px}.link-fill .button{margin-top:26px;min-height:44px}
 .insight-panel{background:#e7eee2}.insight{border-top:1px solid #cfdccb;padding:18px 0}.insight strong{display:block;font-size:36px;line-height:1.2;font-weight:600}.insight span{font-size:13px;color:#4a6354}
+.auth-layout .lead+.eyebrow{margin-top:36px}
