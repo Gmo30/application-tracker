@@ -8,9 +8,9 @@ class ApplicationForm(forms.ModelForm):
 
     class Meta:
         model = Application
-        fields = ['company', 'job_title', 'job_url', 'status', 'application_date', 'interview_date', 'next_action', 'follow_up_date', 'notes']
+        fields = ['company', 'job_title', 'job_url', 'referred_by', 'status', 'application_date', 'interview_date', 'next_action', 'follow_up_date', 'notes']
         widgets = {'application_date': forms.DateInput(attrs={'type': 'date'}), 'interview_date': forms.DateInput(attrs={'type': 'date'}), 'follow_up_date': forms.DateInput(attrs={'type': 'date'}), 'notes': forms.Textarea(attrs={'rows': 5})}
-        help_texts = {'interview_date': 'When is your interview?', 'application_date': 'Set to today when you mark it Applied. Change it if you applied earlier.', 'follow_up_date': 'Optional. Appears on your dashboard when due.'}
+        help_texts = {'interview_date': 'When is your interview?', 'application_date': 'Set to today when you mark it Applied. Change it if you applied earlier.', 'follow_up_date': 'Optional. Use it for OA deadlines and follow-ups. Appears on your dashboard when due.', 'referred_by': 'Optional. Who referred you, if anyone.'}
 
     def clean(self):
         data = super().clean()

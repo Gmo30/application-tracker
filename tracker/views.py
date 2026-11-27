@@ -34,7 +34,7 @@ def dashboard(request):
     active = apps.exclude(status__in=['rejected', 'withdrawn'])
     counts = {row['status']: row['count'] for row in apps.values('status').annotate(count=Count('id'))}
     sent = sum(n for status, n in counts.items() if status != 'saved')
-    responses = sum(counts.get(status, 0) for status in ['interviewing', 'offer', 'rejected'])
+    responses = sum(counts.get(status, 0) for status in ['assessment', 'interviewing', 'offer', 'rejected'])
     week_start = today - timedelta(days=today.weekday())
     return render(request, 'tracker/dashboard.html', {
         'status_counts': [(value, label, counts.get(value, 0)) for value, label in Application.Status.choices],

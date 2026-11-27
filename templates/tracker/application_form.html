@@ -7,7 +7,7 @@ const showInterview = () => { interviewField.closest('.field').hidden = statusFi
 showInterview();
 statusField.addEventListener('change', () => { showInterview(); if (statusField.value === 'interviewing' && !interviewField.value) interviewField.focus(); });
 statusField.addEventListener('change', () => {
-  if (['applied', 'interviewing', 'offer', 'rejected'].includes(statusField.value) && !appliedField.value) {
+  if (['applied', 'assessment', 'interviewing', 'offer', 'rejected'].includes(statusField.value) && !appliedField.value) {
     const now = new Date();
     appliedField.value = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   }

@@ -200,6 +200,15 @@ class TrackerTests(TestCase):
         self.assertRedirects(response, reverse('application_list'))
         self.assertContains(self.client.get(reverse('application_detail', args=[app.pk])), 'Interview')
 
+    def test_assessment_status_and_referral(self):
+        self.client.post(reverse('application_create'), {'company': 'IBM', 'job_title': 'SWE Intern', 'status': 'assessment', 'referred_by': 'Jamie (alum)', 'follow_up_date': timezone.localdate().isoformat()})
+        app = Application.objects.get(company='IBM')
+        self.assertEqual((app.status, app.application_date), ('assessment', timezone.localdate()))
+        detail = self.client.get(reverse('application_detail', args=[app.pk]))
+        self.assertContains(detail, 'Online assessment')
+        self.assertContains(detail, 'Jamie (alum)')
+        self.assertEqual(self.client.get(reverse('dashboard')).context['responses'], 1)
+
     def test_dashboard_insights(self):
         today = timezone.localdate()
         self.make_application(status='applied', application_date=today)
