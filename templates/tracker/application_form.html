@@ -2,6 +2,10 @@
 <script>
 const statusField = document.getElementById('id_status');
 const appliedField = document.getElementById('id_application_date');
+const interviewField = document.getElementById('id_interview_date');
+const showInterview = () => { interviewField.closest('.field').hidden = statusField.value !== 'interviewing' && !interviewField.value; };
+showInterview();
+statusField.addEventListener('change', () => { showInterview(); if (statusField.value === 'interviewing' && !interviewField.value) interviewField.focus(); });
 statusField.addEventListener('change', () => {
   if (['applied', 'interviewing', 'offer', 'rejected'].includes(statusField.value) && !appliedField.value) {
     const now = new Date();

@@ -186,3 +186,16 @@ class TrackerTests(TestCase):
         self.assertEqual(Application.objects.get(company='Acme').application_date, timezone.localdate())
         self.client.post(reverse('application_create'), {'company': 'Saved Co', 'job_title': 'Engineer', 'status': 'saved'})
         self.assertIsNone(Application.objects.get(company='Saved Co').application_date)
+
+    def test_moving_to_interviewing_asks_for_interview_date(self):
+        app = self.make_application(status='applied', application_date=timezone.localdate())
+        response = self.client.post(reverse('application_status', args=[app.pk]), {'status': 'interviewing'})
+        self.assertRedirects(response, reverse('application_edit', args=[app.pk]) + '#id_interview_date', fetch_redirect_response=False)
+        app.refresh_from_db()
+        self.assertEqual(app.status, 'interviewing')
+        app.interview_date = timezone.localdate() + timedelta(days=4)
+        app.save()
+        self.client.post(reverse('application_status', args=[app.pk]), {'status': 'applied'})
+        response = self.client.post(reverse('application_status', args=[app.pk]), {'status': 'interviewing'})
+        self.assertRedirects(response, reverse('application_list'))
+        self.assertContains(self.client.get(reverse('application_detail', args=[app.pk])), 'Interview')

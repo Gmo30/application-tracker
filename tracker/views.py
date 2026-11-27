@@ -7,6 +7,7 @@ from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Count, Q, F
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_http_methods
@@ -129,6 +130,9 @@ def application_status(request, pk):
         if status in Application.DATED_STATUSES and not application.application_date:
             application.application_date = timezone.localdate()
         application.save()
+        if status == Application.Status.INTERVIEWING and not application.interview_date:
+            messages.info(request, f'{application.company} moved to Interviewing. When is the interview?')
+            return redirect(reverse('application_edit', args=[application.pk]) + '#id_interview_date')
         messages.success(request, f'{application.company} moved to {application.get_status_display()}.')
     return _redirect_back(request)
 

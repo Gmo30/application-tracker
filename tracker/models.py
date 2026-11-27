@@ -19,6 +19,7 @@ class Application(models.Model):
     job_url = models.URLField(max_length=1000, blank=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.SAVED)
     application_date = models.DateField(null=True, blank=True)
+    interview_date = models.DateField(null=True, blank=True)
     notes = models.TextField(blank=True)
     next_action = models.CharField(max_length=240, blank=True)
     follow_up_date = models.DateField(null=True, blank=True)
