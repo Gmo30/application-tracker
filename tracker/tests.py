@@ -145,3 +145,14 @@ class TrackerTests(TestCase):
         self.assertEqual(app.next_action, '')
         other = self.make_application(user=self.other, follow_up_date=timezone.localdate())
         self.assertEqual(self.client.post(reverse('followup_done', args=[other.pk])).status_code, 404)
+
+    def test_followup_snooze(self):
+        today = timezone.localdate()
+        app = self.make_application(follow_up_date=today - timedelta(days=30))
+        self.assertRedirects(self.client.post(reverse('followup_snooze', args=[app.pk]), {'days': '3'}), reverse('dashboard'))
+        app.refresh_from_db()
+        self.assertEqual(app.follow_up_date, today + timedelta(days=3))
+        for bad in ['', '500', 'x']:
+            self.client.post(reverse('followup_snooze', args=[app.pk]), {'days': bad})
+            app.refresh_from_db()
+            self.assertEqual(app.follow_up_date, today + timedelta(days=3))

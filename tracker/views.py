@@ -35,7 +35,7 @@ def dashboard(request):
         'total': apps.count(), 'interviews': counts.get('interviewing', 0), 'offers': counts.get('offer', 0),
         'overdue': active.filter(follow_up_date__lt=today).count(),
         'followups': active.filter(follow_up_date__lte=today + timedelta(days=7)).order_by('follow_up_date', 'pk')[:12],
-        'recent': apps[:5], 'today': today, 'status_choices': Application.Status.choices,
+        'recent': apps[:5], 'today': today, 'snooze_days': SNOOZE_DAYS, 'status_choices': Application.Status.choices,
     })
 
 @login_required
@@ -120,4 +120,20 @@ def followup_done(request, pk):
     application.next_action = ''
     application.save()
     messages.success(request, f'Marked the next step for {application.company} as done.')
+    return _redirect_back(request, 'dashboard')
+
+SNOOZE_DAYS = [1, 3, 7]
+
+@login_required
+@require_http_methods(['POST'])
+def followup_snooze(request, pk):
+    application = get_object_or_404(Application, pk=pk, user=request.user)
+    try:
+        days = int(request.POST.get('days', ''))
+    except ValueError:
+        days = None
+    if days in SNOOZE_DAYS:
+        application.follow_up_date = timezone.localdate() + timedelta(days=days)
+        application.save()
+        messages.success(request, f'Snoozed {application.company} until {application.follow_up_date:%b} {application.follow_up_date.day}.')
     return _redirect_back(request, 'dashboard')
