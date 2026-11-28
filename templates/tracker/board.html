@@ -1,0 +1,18 @@
+{% extends 'base.html' %}{% block title %}Board · Offerboard{% endblock %}{% block content %}<div class="page-heading"><div><p class="eyebrow">Drag a card to change its status</p><h1>Board</h1></div><a class="button" href="{% url 'application_create' %}">+ Add application</a></div>
+<div class="board">{% for value,label,cards in columns %}<section class="board-column" data-status="{{ value }}" aria-label="{{ label }}"><h2>{{ label }} <span class="muted">{{ cards|length }}</span></h2>{% for application in cards %}<article class="board-card" draggable="true"><a class="opportunity" href="{% url 'application_detail' application.pk %}"><strong>{{ application.job_title }}</strong><span>{{ application.company }}</span></a>{% if application.follow_up_date %}<small class="{% if application.is_overdue %}overdue{% else %}muted{% endif %}">{{ application.follow_up_date|date:'M j' }}{% if application.is_overdue %} · Overdue{% endif %}</small>{% endif %}<form class="status-form" method="post" action="{% url 'application_status' application.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><label class="sr-only" for="status-{{ application.pk }}">Status for {{ application.job_title }} at {{ application.company }}</label><select id="status-{{ application.pk }}" name="status" class="badge {{ application.status }}" onchange="this.form.submit()">{% for v,l in status_choices %}<option value="{{ v }}" {% if application.status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select><noscript><button class="button secondary">Save</button></noscript></form></article>{% empty %}<p class="board-empty muted">Nothing here</p>{% endfor %}</section>{% endfor %}</div>
+<script>
+let dragged = null;
+document.querySelectorAll('.board-card').forEach(card => card.addEventListener('dragstart', () => { dragged = card; }));
+document.querySelectorAll('.board-column').forEach(column => {
+  column.addEventListener('dragover', event => { event.preventDefault(); column.classList.add('drop-target'); });
+  column.addEventListener('dragleave', () => column.classList.remove('drop-target'));
+  column.addEventListener('drop', event => {
+    event.preventDefault();
+    column.classList.remove('drop-target');
+    if (!dragged || dragged.parentElement === column) return;
+    const select = dragged.querySelector('select[name=status]');
+    select.value = column.dataset.status;
+    select.form.submit();
+  });
+});
+</script>{% endblock %}

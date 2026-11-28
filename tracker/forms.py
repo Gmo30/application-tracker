@@ -8,15 +8,15 @@ class ApplicationForm(forms.ModelForm):
 
     class Meta:
         model = Application
-        fields = ['company', 'job_title', 'job_url', 'status', 'application_date', 'next_action', 'follow_up_date', 'notes']
-        widgets = {'application_date': forms.DateInput(attrs={'type': 'date'}), 'follow_up_date': forms.DateInput(attrs={'type': 'date'}), 'notes': forms.Textarea(attrs={'rows': 5})}
-        help_texts = {'application_date': 'Required after applying. Leave blank for a saved opportunity.', 'follow_up_date': 'Optional. Appears on your dashboard when due.'}
+        fields = ['company', 'job_title', 'job_url', 'referred_by', 'status', 'application_date', 'interview_date', 'next_action', 'follow_up_date', 'notes']
+        widgets = {'application_date': forms.DateInput(attrs={'type': 'date'}), 'interview_date': forms.DateInput(attrs={'type': 'date'}), 'follow_up_date': forms.DateInput(attrs={'type': 'date'}), 'notes': forms.Textarea(attrs={'rows': 5})}
+        help_texts = {'interview_date': 'When is your interview?', 'application_date': 'Set to today when you mark it Applied. Change it if you applied earlier.', 'follow_up_date': 'Optional. Use it for OA deadlines and follow-ups. Appears on your dashboard when due.', 'referred_by': 'Optional. Who referred you, if anyone.'}
 
     def clean(self):
         data = super().clean()
         date = data.get('application_date')
-        if data.get('status') in ['applied', 'interviewing', 'offer', 'rejected'] and not date:
-            self.add_error('application_date', 'Enter the date you applied.')
+        if data.get('status') in Application.DATED_STATUSES and not date and 'application_date' not in self.errors:
+            data['application_date'] = timezone.localdate()
         if date and date > timezone.localdate():
             self.add_error('application_date', 'The application date cannot be in the future.')
         return data
