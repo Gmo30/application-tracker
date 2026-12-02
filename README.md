@@ -1,3 +1,4 @@
+<img width="1344" height="1110" alt="Tab 1 widget" src="https://github.com/user-attachments/assets/76252b61-1fd8-47fd-8af1-d9bdf9d68692" />
 # Offerboard — Django MVP
 
 A job application tracker for students recruiting for tech internships and new-grad roles. Built with Python, Django 5.2, server-rendered HTML, and a small local CSS file. No JavaScript build process or external assets required.
